@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrafficMate - Indian Traffic Rules & Road Safety</title>
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+
+  body {
+    background: #f0f4f8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 600px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 85vh;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+  }
+
+  .app-header h1 { font-size: 24px; }
+  .app-header p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+
+  #clearBtn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: #ffb703;
+    color: #1a1a2e;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .chat-box {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .message {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    line-height: 1.5;
+    font-size: 14px;
+    white-space: pre-wrap;
+  }
+
+  .user-message {
+    align-self: flex-end;
+    background: #1a1a2e;
+    color: #fff;
+    border-bottom-right-radius: 2px;
+  }
+
+  .bot-message {
+    align-self: flex-start;
+    background: #eef1f5;
+    color: #1a1a2e;
+    border-bottom-left-radius: 2px;
+  }
+
+  .input-area {
+    display: flex;
+    padding: 15px;
+    border-top: 1px solid #eee;
+    gap: 10px;
+  }
+
+  #userInput {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+
+  #userInput:focus { border-color: #1a1a2e; }
+
+  #sendBtn {
+    background: #ffb703;
+    color: #1a1a2e;
+    border: none;
+    padding: 0 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  #sendBtn:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1>🚦 TrafficMate</h1>
+      <p>Your guide to Indian traffic rules & road safety</p>
+      <button id="clearBtn">Clear Chat</button>
+    </header>
+
+    <div id="chatBox" class="chat-box">
+      <div class="message bot-message">
+        Vanakkam! 👋 Ask me about traffic rules, road signs, fines, license process, or road safety in India.
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="Ask about traffic rules, fines, signs, license..." autocomplete="off">
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+
+<script>
+  const chatBox = document.getElementById("chatBox");
+  const userInput = document.getElementById("userInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const clearBtn = document.getElementById("clearBtn");
+
+  function addMessage(text, sender) {
+    const msg = document.createElement("div");
+    msg.classList.add("message", sender === "user" ? "user-message" : "bot-message");
+    msg.textContent = text;
+    chatBox.appendChild(msg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    addMessage(text, "user");
+    userInput.value = "";
+
+    const loadingMsg = document.createElement("div");
+    loadingMsg.classList.add("message", "bot-message");
+    loadingMsg.textContent = "Typing...";
+    chatBox.appendChild(loadingMsg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+      loadingMsg.remove();
+
+      if (data.error) {
+        addMessage("Error: " + data.error, "bot");
+      } else {
+        addMessage(data.reply, "bot");
+      }
+    } catch (err) {
+      loadingMsg.remove();
+      addMessage("Network error. Please try again.", "bot");
+    }
+  }
+
+  sendBtn.addEventListener("click", sendMessage);
+  userInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") sendMessage();
+  });
+
+  clearBtn.addEventListener("click", async () => {
+    await fetch("/clear", { method: "POST" });
+    chatBox.innerHTML = '<div class="message bot-message">Chat cleared. Ask me anything about Indian traffic rules! 🚦</div>';
+  });
+</script>
+</body>
+</html>
